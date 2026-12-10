@@ -18,5 +18,30 @@
   {% endfor %}
   <button class="btn" type="submit">Показать</button>
   <a class="btn ghost" href="{{ search.reset }}">Сбросить</a>
+  <noscript><style>.toolbar-live{display:none!important}</style></noscript>
+  <span class="toolbar-live muted" style="margin-left:auto;font-size:12.5px">фильтр применяется на лету</span>
 </form>
+<script>
+/* живой фильтр таблицы: ввод в поиск фильтрует строки без перезагрузки */
+(function(){
+  var f = document.currentScript && document.currentScript.closest ? null : null;
+  var form = document.querySelector('form.toolbar'); if(!form) return;
+  var inp = form.querySelector('input[type=search]'); if(!inp) return;
+  var body = document.querySelector('.wrap tbody') || (function(){ var w=document.querySelectorAll('.wrap'); return w.length? w[w.length-1].querySelector('tbody'):null })();
+  if(!body) return;
+  var rows = [].slice.call(body.rows), cnt = form.closest('.card').querySelector('.found');
+  function live(){
+    var q = inp.value.trim().toLowerCase();
+    if(q === (inp.dataset.q||'')) return; inp.dataset.q = q;
+    var shown = 0;
+    rows.forEach(function(tr){
+      var ok = !q || tr.textContent.toLowerCase().indexOf(q) > -1;
+      tr.hidden = !ok; if(ok) shown++;
+    });
+    if(cnt) cnt.textContent = q ? 'Совпадений на странице: ' + shown + ' из ' + rows.length : '';
+  }
+  inp.addEventListener('input', live);
+  /* Enter и кнопка «Показать» отправляют форму как обычно — серверный поиск по всей базе */
+})();
+</script>
 {% endif %}
