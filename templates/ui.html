@@ -1,0 +1,57 @@
+{# Улучшения интерфейса без JS-библиотек: анимации появления, счётчики KPI, кнопка «наверх», подсказки. #}
+<button class="to-top" type="button" aria-label="Наверх" title="Наверх">↑</button>
+<script>
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* последовательные задержки для анимаций */
+  function idx(sel){document.querySelectorAll(sel).forEach(function(el,i){el.style.setProperty('--i', i % 12)})}
+  idx('.kpis .kpi'); idx('.charts .card'); idx('.bar'); idx('.donut circle.seg'); idx('.cols rect');
+
+  /* появление карточек при прокрутке */
+  if(!reduce && 'IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('reveal'); io.unobserve(e.target) } });
+    }, {threshold:.08});
+    document.querySelectorAll('.card,.pipe-card,.kpis .kpi').forEach(function(el){
+      el.style.opacity = 0; io.observe(el);
+    });
+  }
+
+  /* плавный рост чисел в KPI (значения вида "1 234 567 ₽" и целые) */
+  if(!reduce){
+    document.querySelectorAll('.kpi b').forEach(function(el){
+      var t = el.textContent.trim(), m = t.match(/^([^\d]*)(\d[\d \u00a0]*(?:[.,]\d+)?)(.*)$/);
+      if(!m || m[2].length < 2) return;
+      var num = parseFloat(m[2].replace(/[ \u00a0]/g,'').replace(',','.'));
+      if(!isFinite(num)) return;
+      var dec = m[2].indexOf('.') > -1 ? 1 : 0, t0 = null;
+      function fmt(v){ return v.toLocaleString('ru-RU',{minimumFractionDigits:dec,maximumFractionDigits:dec}) }
+      requestAnimationFrame(function step(ts){
+        if(!t0) t0 = ts;
+        var p = Math.min((ts - t0)/700, 1), e = 1 - Math.pow(1-p, 3);
+        el.textContent = m[1] + fmt(dec ? +(num*e).toFixed(dec) : Math.round(num*e)) + m[3];
+        if(p < 1) requestAnimationFrame(step); else el.textContent = t;
+      });
+    });
+  }
+
+  /* кнопка «наверх» */
+  var up = document.querySelector('.to-top');
+  addEventListener('scroll', function(){ up.classList.toggle('show', scrollY > 480) }, {passive:true});
+  up.addEventListener('click', function(){ scrollTo({top:0, behavior: reduce ? 'auto' : 'smooth'}) });
+
+  /* автоскрытие уведомлений */
+  document.querySelectorAll('.flash').forEach(function(f){
+    setTimeout(function(){ f.style.transition='opacity .4s,transform .4s'; f.style.opacity=0; f.style.transform='translateX(20px)';
+      setTimeout(function(){ f.remove() }, 450) }, 6000);
+  });
+
+  /* индикация загрузки при отправке формы — страница не кажется «зависшей» */
+  document.querySelectorAll('form').forEach(function(f){
+    f.addEventListener('submit', function(){
+      var b = f.querySelector('button[type=submit],.btn'); if(b){ b.disabled = true; b.dataset.old = b.textContent; b.textContent = '…'; }
+    });
+  });
+})();
+</script>
