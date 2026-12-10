@@ -1,0 +1,22 @@
+{% if search %}
+<form method="get" class="toolbar" action="{{ search.action or '' }}">
+  {% for h in search.hidden or [] %}
+  <input type="hidden" name="{{ h.name }}" value="{{ h.value }}">
+  {% endfor %}
+  {% if search.q_on %}
+  <label>Поиск<input type="search" name="q" value="{{ search.q or '' }}" placeholder="{{ search.placeholder }}"></label>
+  {% endif %}
+  {% for s in search.selects or [] %}
+  <label>{{ s.label }}
+    <select name="{{ s.name }}">
+      {% for v, l in s.options %}<option value="{{ v }}" {% if v == s.value %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  {% for s in search.dates or [] %}
+  <label>{{ s.label }}<input type="date" name="{{ s.name }}" value="{{ s.value or '' }}"></label>
+  {% endfor %}
+  <button class="btn" type="submit">Показать</button>
+  <a class="btn ghost" href="{{ search.reset }}">Сбросить</a>
+</form>
+{% endif %}

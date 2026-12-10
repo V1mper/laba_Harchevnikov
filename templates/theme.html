@@ -1,0 +1,13 @@
+<script>
+(function(){
+  var root=document.documentElement, KEY='s4theme';
+  function saved(){try{return localStorage.getItem(KEY)||'auto'}catch(e){return 'auto'}}
+  function apply(v){
+    if(v==='light'||v==='dark')root.dataset.theme=v;else delete root.dataset.theme;
+    try{v==='auto'?localStorage.removeItem(KEY):localStorage.setItem(KEY,v)}catch(e){}
+    document.querySelectorAll('.theme-switch button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.t===v)});
+  }
+  document.querySelectorAll('.theme-switch button').forEach(function(b){b.addEventListener('click',function(){apply(b.dataset.t)})});
+  apply(saved());
+})();
+</script>

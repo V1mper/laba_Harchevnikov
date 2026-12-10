@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+  <title>{{ title }} — проверка груза</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>try{var t=localStorage.getItem('s4theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="verify-body">
+<div class="verify">
+  <div class="v-brand">S/4HANA Lite<small>Проверка груза</small></div>
+  <section class="card v-hero">
+    <span class="chip big {{ kind }}">{{ label }}</span>
+    <h1>{{ title }}</h1>
+    <p class="sub">Грузоотправитель: {{ company.name }}, ИНН {{ company.inn }}. Данные получены из системы в момент открытия страницы.</p>
+  </section>
+  {% if t %}
+  <section class="card">
+    <h2>Перевозка · {{ trip_num }}</h2>
+    <dl class="kv">
+      <dt>Водитель</dt><dd>{{ t.dname }}</dd><dt>Автомобиль</dt><dd>{{ t.model }} · {{ t.plate }}</dd>
+      <dt>Маршрут</dt><dd>{{ t.route or '—' }}</dd><dt>Отправление</dt><dd>{{ departed or 'ещё не отправлен' }}</dd>
+    </dl>
+  </section>
+  {% else %}
+  <section class="card"><h2>Перевозка</h2><p class="empty">Рейс для этого заказа ещё не назначен.</p></section>
+  {% endif %}
+  <section class="card">
+    <h2>Груз · общая масса {{ total }}</h2>
+    {% for i in items %}
+    <div class="line"><span>{{ i.num }} · {{ i.cargo }}<small>{{ i.customer }}, {{ i.address }} · {{ i.weight }}</small></span><span class="chip {{ i.state[1] }}">{{ i.state[0] }}</span></div>
+    {% endfor %}
+  </section>
+  <p class="hint">Страница не показывает цены и финансовые данные. Если сведения не совпадают с бумажной накладной, документ недействителен.</p>
+</div>
+</body>
+</html>

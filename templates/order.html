@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow"><a href="{{ url_for('sales') }}">← Все заказы</a></p>
+<h1>Заказ {{ num }} {{ stage_chip }}{% if paid and st < 6 %} <span class="chip ok">оплачен</span>{% endif %}</h1>
+<p class="sub">{{ o.customer }} · {{ o.mname }} × {{ o.qty }} · {{ total }}</p>
+
+<ol class="stepper">
+  {% for s in steps %}
+  <li class="{{ s.state }}"><span class="dot">{% if s.state == 'done' %}✓{% else %}{{ s.n }}{% endif %}</span><b>{{ s.title }}</b><small>{{ s.cap }}</small></li>
+  {% endfor %}
+</ol>
+
+{% if step %}
+<section class="card next{{ '' if allowed else ' wait' }}">
+  <div class="txt">
+    <div class="lbl">Следующий шаг</div>
+    <h2>{{ step.title }}</h2>
+    <p>{{ step.hint }}</p>
+    {% if not allowed %}<p class="who">Этот шаг выполняет: {{ step.who }}. Вы вошли как «{{ role_title }}», поэтому кнопка недоступна. Чтобы пройти весь путь самому, войдите под администратором.</p>{% endif %}
+  </div>
+  {% if primary %}<div class="go">{{ primary }}{{ secondary }}</div>{% elif secondary %}<div class="go">{{ secondary }}</div>{% endif %}
+  {% if allowed and step.kind == 'trip' %}
+  <div class="wide tripform">
+    {% if planned %}
+    <div>
+      <h3>Добавить в готовящийся рейс</h3>
+      {% for p in planned %}
+      <form method="post" action="{{ url_for('order_to_trip', id=o.id) }}" class="joinrow">
+        <input type="hidden" name="trip" value="{{ p.id }}">
+        <span>{{ p.num }} · {{ p.label }}<small>свободно {{ p.free }}</small></span>
+        <button class="btn ghost" type="submit" {% if not p.fits %}disabled title="Не хватает грузоподъёмности"{% endif %}>Добавить</button>
+      </form>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div>
+      <h3>{{ 'Или создать новый рейс' if planned else 'Создать рейс' }}</h3>
+      {% if free_drivers and free_vehicles %}
+      <form method="post" action="{{ url_for('order_to_trip', id=o.id) }}" class="grid">
+        <label>Водитель<select name="driver" required>{% for d in free_drivers %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
+        <label>Автомобиль<select name="vehicle" required>{% for v in free_vehicles %}<option value="{{ v.id }}">{{ v.model }} · {{ v.plate }} · до {{ '%g'|format(v.capacity) }} кг</option>{% endfor %}</select></label>
+        <button class="btn" type="submit">Создать рейс с этим заказом</button>
+      </form>
+      {% else %}<p class="hint">Все водители или автомобили сейчас в рейсах. Добавьте заказ в готовящийся рейс или заведите водителя в разделе «Логистика».</p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% else %}
+<section class="card next done">
+  <div class="txt"><div class="lbl">Готово</div><h2>Заказ выполнен</h2><p>Груз доставлен, оплата получена, все проводки созданы. Ниже можно посмотреть историю заказа.</p></div>
+</section>
+{% endif %}
+
+<div class="two">
+  <section class="card">
+    <h2>Заказ и доставка</h2>
+    <dl class="kv">
+      <dt>Клиент</dt><dd>{{ o.customer }}</dd><dt>Адрес</dt><dd>{{ address }}</dd>
+      <dt>Товар</dt><dd>{{ o.mname }} × {{ o.qty }} {{ o.unit }}</dd><dt>Сумма</dt><dd>{{ total }}</dd><dt>Масса груза</dt><dd>{{ weight }}</dd>
+      <dt>Дата заказа</dt><dd>{{ dmy(o.created) }}</dd>
+      <dt>Рейс</dt><dd>{% if t %}<a href="{{ url_for('trip_view', id=t.id) }}">TR-{{ '%04d'|format(t.id) }}</a> · {{ t.dname }} · {{ t.plate }}{% else %}ещё не назначен{% endif %}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Документы</h2>
+    {% if st >= 2 %}
+    <div class="actions">
+      <a class="btn" href="{{ url_for('order_waybill', id=o.id) }}">Накладная PDF</a>
+      {% if t %}<a class="btn ghost" href="{{ url_for('trip_pdf', id=t.id) }}">Пакет рейса PDF</a>{% endif %}
+    </div>
+    <p class="hint" style="margin-top:12px">Накладная содержит QR-код: по нему груз проверяет любой желающий, без входа в систему.</p>
+    {% else %}
+    <p class="empty">Товарная накладная появится после отгрузки заказа.</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="two">
+  <section class="card">
+    <h2>История заказа</h2>
+    <ul class="tl">
+      {% for h in hist %}<li><b>{{ h.action }}</b><small>{{ dtm(h.ts) }} · {{ h.name }}</small></li>{% else %}<li><small>Записей пока нет</small></li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Проводки по заказу</h2>
+    {% if ledger %}
+    <div class="wrap"><table><thead><tr><th>Счёт</th><th>Описание</th><th class="r">Дебет</th><th class="r">Кредит</th></tr></thead>
+      <tbody>{% for l in ledger %}<tr><td>{{ l.acc }}</td><td>{{ l.text }}</td><td class="r">{{ money(l.debit) if l.debit else '' }}</td><td class="r">{{ money(l.credit) if l.credit else '' }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="empty">Проводки появятся после отгрузки: система сама проведёт выручку, себестоимость и списание со склада.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

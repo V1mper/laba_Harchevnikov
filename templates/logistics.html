@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow">LG</p>
+<h1>Логистика и доставка</h1>
+<p class="sub">Заказ → накладная → рейс → доставка. Водитель получает пакет накладных рейса и показывает его на любой проверке, а грузополучатель или инспектор проверяет груз по QR-коду без входа в систему.</p>
+<div class="kpis">{% for l, v in stats %}<div class="kpi"><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}</div>
+
+{% if writable %}
+<section class="card">
+  <h2>Сформировать рейс</h2>
+  {% if waiting %}
+  <p class="hint">Отметьте заказы, которые забирает водитель. Система проверит грузоподъёмность и занятость водителя и машины.</p>
+  <form method="post" action="{{ url_for('trip_create') }}" id="trip-form">
+    <div class="grid">
+      <label>Водитель
+        <select name="driver" required>{% for d in drivers %}<option value="{{ d.id }}" {% if d.busy %}disabled{% endif %}>{{ d.name }}{% if d.busy %} · в рейсе{% endif %}</option>{% endfor %}</select>
+      </label>
+      <label>Автомобиль
+        <select name="vehicle" id="vehicle" required>{% for v in vehicles %}<option value="{{ v.id }}" data-cap="{{ v.capacity }}" {% if v.busy %}disabled{% endif %}>{{ v.model }} · {{ v.plate }} · до {{ '%g'|format(v.capacity) }} кг{% if v.busy %} · в рейсе{% endif %}</option>{% endfor %}</select>
+      </label>
+      <label>Маршрут<input name="route" placeholder="по умолчанию: города получателей"></label>
+    </div>
+    <div class="wrap" style="margin-top:14px"><table>
+      <thead><tr><th><input type="checkbox" id="pick-all" title="Выбрать все" style="min-width:0"></th><th>Накладная</th><th>Дата</th><th>Грузополучатель</th><th>Адрес</th><th>Груз</th><th class="r">Масса</th></tr></thead>
+      <tbody>{% for w in waiting %}
+        <tr><td><input type="checkbox" class="pick" name="orders" value="{{ w.id }}" data-w="{{ w.weight }}" style="min-width:0"></td>
+        <td>{{ w.num }}</td><td>{{ w.date }}</td><td>{{ w.customer }}</td><td>{{ w.address }}</td><td>{{ w.cargo }}</td><td class="r">{{ '%.1f'|format(w.weight) }} кг</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    <div class="trip-total"><span id="pick-info">Выбрано: 0 заказов · 0,0 кг</span><button class="btn" type="submit">Сформировать рейс</button></div>
+  </form>
+  <script>
+  (function(){
+    var boxes=[].slice.call(document.querySelectorAll('.pick')), all=document.getElementById('pick-all'), info=document.getElementById('pick-info'), veh=document.getElementById('vehicle');
+    function upd(){var n=0,w=0;boxes.forEach(function(b){if(b.checked){n++;w+=parseFloat(b.dataset.w)}});
+      var cap=veh&&veh.selectedOptions[0]?parseFloat(veh.selectedOptions[0].dataset.cap):0, over=cap&&w>cap;
+      info.textContent='Выбрано: '+n+' заказов · '+w.toFixed(1).replace('.',',')+' кг'+(cap?' из '+cap+' кг грузоподъёмности':'');
+      info.className=over?'bad-text':'';}
+    boxes.forEach(function(b){b.addEventListener('change',upd)}); veh.addEventListener('change',upd);
+    all.addEventListener('change',function(){boxes.forEach(function(b){b.checked=all.checked});upd()}); upd();
+  })();
+  </script>
+  {% else %}
+  <p class="empty">Сейчас нет отгруженных заказов без рейса. Отгрузите заказ в разделе «Продажи», и он появится здесь.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Рейсы</h2>
+  {% include "toolbar.html" %}
+  {% include "table.html" %}
+</section>
+
+<section class="card">
+    <h2>Водители</h2>
+    <div class="wrap"><table>
+      <thead><tr><th>ФИО</th><th>Телефон</th><th>Права</th><th>Рейсов</th><th>Статус</th></tr></thead>
+      <tbody>{% for d in drivers %}<tr><td>{{ d.name }}</td><td>{{ d.phone }}</td><td>{{ d.license }}</td><td>{{ d.trips }}</td>
+        <td><span class="chip {{ '' if d.busy else 'ok' }}">{{ 'В рейсе' if d.busy else 'Свободен' }}</span></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if writable %}
+    <form method="post" action="{{ url_for('driver_add') }}" class="grid sub-form">
+      <label>ФИО<input name="name" required></label><label>Телефон<input name="phone" placeholder="+7 (900) 000-00-00"></label>
+      <label>Права<input name="license" placeholder="77 00 000000"></label><button class="btn ghost" type="submit">Добавить</button>
+    </form>{% endif %}
+</section>
+<section class="card">
+    <h2>Автопарк</h2>
+    <div class="wrap"><table>
+      <thead><tr><th>Госномер</th><th>Модель</th><th class="r">Грузоподъёмность</th><th>Рейсов</th><th>Статус</th></tr></thead>
+      <tbody>{% for v in vehicles %}<tr><td>{{ v.plate }}</td><td>{{ v.model }}</td><td class="r">{{ '%g'|format(v.capacity) }} кг</td><td>{{ v.trips }}</td>
+        <td><span class="chip {{ '' if v.busy else 'ok' }}">{{ 'В рейсе' if v.busy else 'Свободен' }}</span></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if writable %}
+    <form method="post" action="{{ url_for('vehicle_add') }}" class="grid sub-form">
+      <label>Госномер<input name="plate" required placeholder="А000АА 77"></label><label>Модель<input name="model" required></label>
+      <label>Грузоподъёмность, кг<input name="capacity" type="number" min="1" required></label><button class="btn ghost" type="submit">Добавить</button>
+    </form>{% endif %}
+</section>
+{% endblock %}

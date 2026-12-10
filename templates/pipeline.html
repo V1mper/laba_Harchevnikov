@@ -1,0 +1,16 @@
+<section class="card pipe-card">
+  <div class="card-head">
+    <h2>Путь заказа</h2>
+    {% if can_create %}<a class="btn" href="{{ url_for('sales') }}?new=1">＋ Новый заказ</a>{% endif %}
+  </div>
+  <p class="hint">Так заказ проходит систему от заявки до оплаты. Подсвеченные этапы ждут действий от вашей роли, нажмите на этап, чтобы к ним перейти.</p>
+  <div class="pipe">
+    {% for s in pipeline %}
+    {% set tag = 'a' if s.url else 'div' %}
+    <{{ tag }} class="pipe-step{{ ' hot' if s.count and s.mine }}{{ ' active' if s.active }}" {% if s.url %}href="{{ s.url }}"{% endif %}>
+      <span class="n">{{ s.n }}</span><b>{{ s.title }}</b><small>{{ s.hint }}</small><em>{{ s.count }}</em>
+      <span class="cta">{{ s.cta }}{% if s.url %} →{% endif %}</span>
+    </{{ tag }}>
+    {% endfor %}
+  </div>
+</section>

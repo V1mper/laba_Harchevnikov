@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow">{{ code }}</p>
+<h1>{{ title }}</h1>
+<p class="sub">Отбор строк, сортировка и сводные числа. Карточки и диаграмма считаются по строкам, которые попали в таблицу.</p>
+<nav class="tabs">
+  {% for key, label in reports %}
+  <a href="{{ url_for('stats', report=key) }}" class="{{ 'on' if key == report }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+<section class="card">
+  <div class="card-head">
+    <h2>Условия выборки</h2>
+    <div><button class="btn ghost" type="button" onclick="window.print()">Печать</button>
+    <a class="btn ghost" href="{{ url_for('stats_export') }}{% if request.query_string %}?{{ request.query_string.decode() }}{% else %}?report={{ report }}{% endif %}">Скачать CSV</a></div>
+  </div>
+  <p class="hint">{{ hint }}</p>
+  {% include "toolbar.html" %}
+</section>
+<div class="kpis">{% for l, v in summary %}<div class="kpi"><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}</div>
+{% if chart %}
+<section class="card">
+  <h2>{{ chart_title }}</h2>
+  {% for b in chart %}
+  <div class="bar"><span>{{ b.label }}</span><div><i style="width: {{ b.pct }}%"></i></div><em>{{ b.text }}</em></div>
+  {% endfor %}
+</section>
+{% endif %}
+<section class="card">
+  <h2>Строки выборки</h2>
+  {% include "table.html" %}
+</section>
+{% endblock %}

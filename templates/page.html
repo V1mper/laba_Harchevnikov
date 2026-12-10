@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+{% if code %}<p class="eyebrow">{{ code }}</p>{% endif %}
+<h1>{{ title }}</h1>
+{% if sub %}<p class="sub">{{ sub }}</p>{% endif %}
+{% if pipeline %}{% include "pipeline.html" %}{% endif %}
+{% if stats %}
+<div class="kpis">{% for l, v in stats %}<div class="kpi"><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}</div>
+{% endif %}
+{% if actions %}<div class="actions">{{ actions }}</div>{% endif %}
+{% if fields %}
+{% if fold %}<details class="card fold" {% if fold_open %}open{% endif %}><summary>＋ {{ form_title }}</summary>{% else %}<section class="card"><h2>{{ form_title }}</h2>{% endif %}
+  {% if form_hint %}<p class="hint">{{ form_hint }}</p>{% endif %}
+  <form method="post" class="grid">
+    {% for f in fields %}
+    <label>{{ f.label }}
+      {% if f.datalist %}
+      <input name="{{ f.name }}" list="dl-{{ f.name }}" type="{{ f.type }}" placeholder="{{ f.placeholder or '' }}" value="{{ '' if f.value is none else f.value }}" {% if f.required %}required{% endif %}>
+      <datalist id="dl-{{ f.name }}">{% for v in f.datalist %}<option value="{{ v }}"></option>{% endfor %}</datalist>
+      {% elif f.options %}
+      <select name="{{ f.name }}" {% if f.required %}required{% endif %}>{% for v, l in f.options %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+      {% else %}
+      <input name="{{ f.name }}" type="{{ f.type }}" placeholder="{{ f.placeholder or '' }}" value="{{ '' if f.value is none else f.value }}" {% if f.step %}step="{{ f.step }}"{% endif %} {% if f.min is not none %}min="{{ f.min }}"{% endif %} {% if f.required %}required{% endif %}>
+      {% endif %}
+    </label>
+    {% endfor %}
+    <button class="btn" type="submit">{{ submit }}</button>
+  </form>
+{% if fold %}</details>{% else %}</section>{% endif %}
+{% endif %}
+{% if table_title %}
+<section class="card">
+  <h2>{{ table_title }}</h2>
+  {% include "toolbar.html" %}
+  {% include "table.html" %}
+</section>
+{% endif %}
+{% for t in extra_tables or [] %}
+{% if t.fold %}<details class="card fold"><summary>{{ t.title }} <small class="hint">{{ t.rows|length }}</small></summary>{% else %}<section class="card"><h2>{{ t.title }}</h2>{% endif %}
+  {% with cols=t.cols, rows=t.rows, sort='', dir='', caption=t.caption|default('', true), empty=t.empty|default('Данных пока нет.', true), totals=t.totals|default(none, true) %}
+  {% include "table.html" %}
+  {% endwith %}
+{% if t.fold %}</details>{% else %}</section>{% endif %}
+{% endfor %}
+{% endblock %}

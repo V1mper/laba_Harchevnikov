@@ -1,0 +1,19 @@
+{% if rows %}
+<div class="wrap"><table>
+  <thead><tr>
+    {% for c in cols %}
+    <th class="{{ 'r' if c.num }}{{ ' sorted' if c.key and c.key == sort }}">
+      {% if c.key %}<a href="{{ keep(sort=c.key, dir='asc' if sort == c.key and dir == 'desc' else 'desc') }}">{{ c.label }}{% if sort == c.key %} <span class="arrow">{{ '↑' if dir == 'asc' else '↓' }}</span>{% endif %}</a>
+      {% else %}{{ c.label }}{% endif %}
+    </th>
+    {% endfor %}
+  </tr></thead>
+  <tbody>
+    {% for r in rows %}<tr>{% for cell in r %}<td class="{{ 'r' if cols[loop.index0].num }}">{{ cell }}</td>{% endfor %}</tr>{% endfor %}
+  </tbody>
+  {% if totals %}<tfoot><tr>{% for cell in totals %}<td class="{{ 'r' if cols[loop.index0].num }}">{{ cell }}</td>{% endfor %}</tr></tfoot>{% endif %}
+</table></div>
+{% if caption %}<p class="found">{{ caption }}</p>{% endif %}
+{% else %}
+<p class="empty">{{ empty or "Данных пока нет." }}</p>
+{% endif %}

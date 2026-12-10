@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or "Главная" }} — S/4HANA Lite</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>try{var t=localStorage.getItem('s4theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<aside>
+  <a class="brand" href="{{ url_for('dashboard') }}">S/4HANA Lite<small>учебная ERP · ООО «Горизонт»</small></a>
+  <nav>
+    <div class="nav-label">Модули</div>
+    {% for ep, name, code in NAV %}
+    {% if ep == 'stats' %}<div class="nav-label">Анализ и контроль</div>{% endif %}
+    <a href="{{ url_for(ep) }}" class="{{ 'on' if ep == active }}"><span>{{ name }}</span></a>
+    {% endfor %}
+  </nav>
+</aside>
+<div class="shell">
+  <header class="top">
+    <div class="theme-switch" role="group" aria-label="Тема оформления"><button type="button" data-t="light">☀ Светлая</button><button type="button" data-t="dark">☾ Тёмная</button><button type="button" data-t="auto">Авто</button></div>
+    <div class="who">
+      <span class="avatar">{{ initials }}</span>
+      <div><b>{{ user_name }}</b><small>{{ role_title }}</small></div>
+    </div>
+    <a class="btn ghost" href="{{ url_for('logout') }}">Выйти</a>
+  </header>
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in messages %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+  {% include "theme.html" %}
+</body>
+</html>

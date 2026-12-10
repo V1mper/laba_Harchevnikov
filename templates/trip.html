@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow"><a href="{{ url_for('logistics') }}">← Все рейсы</a></p>
+<h1>Рейс {{ num }} {{ state }}</h1>
+<p class="sub">{{ t.route or '—' }}</p>
+<div class="kpis">{% for l, v in stats %}<div class="kpi"><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}</div>
+<div class="actions">
+  <a class="btn" href="{{ pdf }}">Скачать пакет накладных (PDF)</a>
+  <a class="btn ghost" href="{{ pdf }}?inline=1" target="_blank" rel="noopener">Открыть в браузере</a>
+  {{ actions }}
+</div>
+<div class="two">
+  <section class="card">
+    <h2>Перевозка</h2>
+    <dl class="kv">
+      <dt>Водитель</dt><dd>{{ t.dname }}</dd><dt>Телефон</dt><dd>{{ t.phone or '—' }}</dd><dt>Права</dt><dd>{{ t.license or '—' }}</dd>
+      <dt>Автомобиль</dt><dd>{{ t.model }} · {{ t.plate }}</dd><dt>Грузоподъёмность</dt><dd>{{ '%g'|format(t.capacity) }} кг</dd>
+      <dt>Отправление</dt><dd>{{ departed }}</dd><dt>Завершён</dt><dd>{{ finished }}</dd>
+    </dl>
+  </section>
+  <section class="card qr-card">
+    <h2>Проверка груза по QR</h2>
+    <div class="qr">{{ qr }}</div>
+    <p class="hint">Код напечатан в накладных. Откройте ссылку без входа в систему:<br><a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a></p>
+  </section>
+</div>
+<section class="card">
+  <h2>Грузы в рейсе</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Накладная</th><th>Грузополучатель</th><th>Адрес</th><th>Груз</th><th class="r">Масса</th><th>Статус</th><th>Вручён</th><th></th></tr></thead>
+    <tbody>{% for r in rows %}<tr>{% for c in r %}<td class="{{ 'r' if loop.index0 == 4 }}">{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

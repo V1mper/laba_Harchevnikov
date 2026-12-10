@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — S/4HANA Lite</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>try{var t=localStorage.getItem('s4theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="login-body">
+  <div class="theme-switch" role="group" aria-label="Тема оформления"><button type="button" data-t="light">☀ Светлая</button><button type="button" data-t="dark">☾ Тёмная</button><button type="button" data-t="auto">Авто</button></div>
+  <section class="hero">
+    <div class="brand">S/4HANA Lite<small>учебный контур</small></div>
+    <h1>Корпоративная система предприятия</h1>
+    <p>Финансы, склад, продажи, персонал и производство связаны одной главной книгой. Роль определяет, что можно открыть и что можно изменить.</p>
+    <ul class="modules">
+      <li><b>FI</b><span>проводки и оборотка</span></li>
+      <li><b>MM</b><span>остатки и поступления</span></li>
+      <li><b>SD</b><span>заказы и отгрузки</span></li>
+      <li><b>HR</b><span>штат и зарплата</span></li>
+      <li><b>PP</b><span>спецификации и выпуск</span></li>
+      <li><b>BI</b><span>выборка и отчёты</span></li>
+    </ul>
+  </section>
+  <section class="panel">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, m in messages %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    <h2>Быстрый вход</h2>
+    <p class="sub">Пароль совпадает с логином. Для защиты удобнее зайти администратором, затем сравнить меню других ролей.</p>
+    <div class="demo">
+      {% for login, password, role in demo %}
+      <form method="post">
+        <input type="hidden" name="login" value="{{ login }}">
+        <input type="hidden" name="password" value="{{ password }}">
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="demo-btn" type="submit"><b>{{ ROLES[role] }}</b><small>{{ login }} / {{ password }}</small></button>
+      </form>
+      {% endfor %}
+    </div>
+    <h2>Или вручную</h2>
+    <form method="post" class="login-form">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Логин<input name="login" autocomplete="username" required></label>
+      <label>Пароль<input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">Войти</button>
+    </form>
+  </section>
+  {% include "theme.html" %}
+</body>
+</html>

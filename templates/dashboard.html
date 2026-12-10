@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+{% macro donut(title, hint, ch) %}
+<section class="card">
+  <h2>{{ title }} <small class="hint">{{ hint }}</small></h2>
+  {% if ch.slices %}
+  <div class="donut-wrap">
+    <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="{{ title }}">
+      <circle class="ring" cx="21" cy="21" r="15.9155"/>
+      {% for s in ch.slices %}<circle class="seg" cx="21" cy="21" r="15.9155" stroke="{{ s.color }}" stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}"><title>{{ s.label }}: {{ s.text }} ({{ s.share }})</title></circle>{% endfor %}
+      <text class="t1" x="21" y="22">{{ ch.total }}</text><text class="t2" x="21" y="26.5">всего</text>
+    </svg>
+    <div class="legend">{% for s in ch.slices %}<div><i style="background:{{ s.color }}"></i><span>{{ s.label }}</span><b>{{ s.share }}</b></div>{% endfor %}</div>
+  </div>
+  {% else %}<p class="empty">Данных пока нет.</p>{% endif %}
+</section>
+{% endmacro %}
+<p class="eyebrow">Обзор</p>
+<h1>Сводка предприятия</h1>
+<p class="sub">ООО «Горизонт». Выручка, склад, заказы и фонд оплаты читаются из общих таблиц.</p>
+{% include "pipeline.html" %}
+<div class="kpis six">{% for l, v in kpi %}<div class="kpi"><span>{{ l }}</span><b>{{ v }}</b></div>{% endfor %}</div>
+<div class="charts">
+  {{ donut("Продажи по категориям", "отгружено и оплачено", charts.cat) }}
+  <section class="card">
+    <h2>Выручка по неделям <small class="hint">тыс. ₽</small></h2>
+    {% set w = charts.weeks %}
+    {% if w.cols %}
+    <svg class="cols" viewBox="0 0 {{ w.w }} {{ w.h }}" role="img" aria-label="Выручка по неделям">
+      <defs><linearGradient id="colgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8cf0"/><stop offset="1" stop-color="#0a6ed1"/></linearGradient></defs>
+      <line x1="0" x2="{{ w.w }}" y1="{{ w.base }}" y2="{{ w.base }}"/>
+      {% for c in w.cols %}<rect x="{{ c.x }}" y="{{ c.y }}" width="{{ c.w }}" height="{{ c.h }}" rx="4"><title>Неделя с {{ c.label }}: {{ c.text }}</title></rect>
+      <text class="val" x="{{ c.cx }}" y="{{ c.y - 5 }}" text-anchor="middle">{{ c.val }}</text>
+      <text x="{{ c.cx }}" y="{{ w.base + 16 }}" text-anchor="middle">{{ c.label }}</text>{% endfor %}
+    </svg>
+    {% else %}<p class="empty">Продаж пока нет.</p>{% endif %}
+  </section>
+  {{ donut("Заказы по статусам", "количество", charts.status) }}
+  {{ donut("Сотрудники по отделам", "работающие", charts.dept) }}
+  {{ donut("Доставка заказов", "где сейчас груз", charts.deliv) }}
+  {{ donut("Рейсы по статусам", "логистика", charts.trips) }}
+</div>
+<div class="two">
+  <section class="card">
+    <h2>Склад по себестоимости <small class="hint">топ-8 позиций</small></h2>
+    {% for m in mats[:8] %}
+    <div class="bar"><span>{{ m.name }}</span><div><i style="width: {{ (m.val / top * 100)|round(1) }}%"></i></div><em>{{ m.val|money }}</em></div>
+    {% else %}<p class="empty">Склад пуст.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>Последние заказы</h2>
+    {% for o in last %}
+    <div class="line"><span>SO-{{ '%04d'|format(o.id) }} · {{ o.customer }}<small>{{ o.mname }} × {{ o.qty }}</small></span>
+      <span class="chip {{ STATUS[o.status][1] }}">{{ STATUS[o.status][0] }}</span></div>
+    {% else %}<p class="empty">Заказов пока нет.</p>{% endfor %}
+  </section>
+</div>
+<div class="two">
+  <section class="card">
+    <h2>ФОТ по отделам</h2>
+    {% for d in depts %}
+    <div class="bar alt"><span>{{ d.dept }}</span><div><i style="width: {{ (d.s / dept_top * 100)|round(1) }}%"></i></div><em>{{ d.s|money }}</em></div>
+    {% endfor %}
+  </section>
+  <section class="card">
+    <h2>Мало на складе</h2>
+    {% for m in lows[:6] %}
+    <div class="line"><span><a href="{{ url_for('materials', q=m.sku) }}">{{ m.sku }}</a> · {{ m.name }}<small>остаток {{ m.qty }} {{ m.unit }}</small></span>
+      <span class="chip bad">мало</span></div>
+    {% else %}<p class="empty">Дефицита нет.</p>{% endfor %}
+    <h2 class="split">Последние события</h2>
+    {% for e in events %}
+    <div class="line"><span>{{ e.action }} · {{ e.module }}<small>{{ dtm(e.ts) }} · {{ e.name }}</small></span></div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow">{{ code }}</p>
+<h1>{{ title }}</h1>
+<p class="sub">Меню и кнопки зависят от роли. Запись проверяется на сервере: скрытая кнопка сама по себе доступ не открывает. Пароли хранятся как хеш, учебные пары логин/пароль написаны на экране входа.</p>
+<section class="card">
+  <h2>Матрица доступа</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Раздел</th>{% for name in matrix_head %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for row in matrix %}
+      <tr><td>{{ row.title }}</td>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% if writable %}
+<section class="card">
+  <h2>Новый пользователь</h2>
+  <form method="post" class="grid">
+    {% for f in fields %}
+    <label>{{ f.label }}
+      {% if f.options %}<select name="{{ f.name }}">{% for v, l in f.options %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+      {% else %}<input name="{{ f.name }}" type="{{ f.type }}" placeholder="{{ f.placeholder or '' }}" {% if f.required %}required{% endif %}>{% endif %}
+    </label>
+    {% endfor %}
+    <button class="btn" type="submit">Создать</button>
+  </form>
+</section>
+{% endif %}
+<section class="card">
+  <h2>Учётные записи</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Логин</th><th>Имя</th><th>Роль</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr><td>{{ u.login }}</td><td>{{ u.name }}</td><td><span class="chip">{{ ROLES[u.role] }}</span></td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}
